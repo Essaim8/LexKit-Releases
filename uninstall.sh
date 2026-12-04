@@ -8,10 +8,28 @@ rm -rf "$HOME/Library/Services/转为扫描件 OCR PDF.workflow"
 
 TMP_PBS="$(mktemp /tmp/lexkit-uninst-pbs.XXXXXX.plist)"
 if /usr/bin/defaults export pbs "$TMP_PBS" 2>/dev/null && [ -s "$TMP_PBS" ]; then
-  for NAME in "合成身份证 PDF" "转为扫描件 OCR PDF"; do
-    KEY="(null) - ${NAME} - runWorkflowAsService"
-    /usr/libexec/PlistBuddy -c "Delete :NSServicesStatus:${KEY}" "$TMP_PBS" 2>/dev/null || true
-  done
+  /usr/bin/osascript -l JavaScript - "$TMP_PBS" << 'JXA'
+ObjC.import('Foundation');
+function run(argv) {
+  var path = argv[0];
+  var data = $.NSData.dataWithContentsOfFile(path);
+  var root = $.NSPropertyListSerialization.propertyListWithDataOptionsFormatError(
+    data, $.NSPropertyListMutableContainersAndLeaves, null, null
+  );
+  if (!root || !root.isKindOfClass($.NSMutableDictionary)) return;
+  var status = root.objectForKey('NSServicesStatus');
+  if (status && status.isKindOfClass($.NSMutableDictionary)) {
+    var names = ['合成身份证 PDF', '转为扫描件 OCR PDF'];
+    for (var i = 0; i < names.length; i++) {
+      status.removeObjectForKey('(null) - ' + names[i] + ' - runWorkflowAsService');
+    }
+    var outData = $.NSPropertyListSerialization.dataWithPropertyListFormatOptionsError(
+      root, $.NSPropertyListXMLFormat_v1_0, 0, null
+    );
+    outData.writeToFileAtomically(path, true);
+  }
+}
+JXA
   /usr/bin/defaults import pbs "$TMP_PBS" 2>/dev/null || true
 fi
 rm -f "$TMP_PBS"

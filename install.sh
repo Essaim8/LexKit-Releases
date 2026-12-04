@@ -57,20 +57,46 @@ if ! /usr/bin/defaults export pbs "$TMP_PBS" 2>/dev/null || [ ! -s "$TMP_PBS" ];
 XML
 fi
 
-/usr/libexec/PlistBuddy -c "Add :NSServicesStatus dict" "$TMP_PBS" 2>/dev/null || true
-for NAME in "合成身份证 PDF" "转为扫描件 OCR PDF"; do
-  KEY="(null) - ${NAME} - runWorkflowAsService"
-  /usr/libexec/PlistBuddy -c "Add :NSServicesStatus:${KEY} dict" "$TMP_PBS" 2>/dev/null || true
-  /usr/libexec/PlistBuddy -c "Add :NSServicesStatus:${KEY}:presentation_modes dict" "$TMP_PBS" 2>/dev/null || true
-  /usr/libexec/PlistBuddy -c "Delete :NSServicesStatus:${KEY}:presentation_modes:ContextMenu" "$TMP_PBS" 2>/dev/null || true
-  /usr/libexec/PlistBuddy -c "Add :NSServicesStatus:${KEY}:presentation_modes:ContextMenu bool true" "$TMP_PBS"
-  /usr/libexec/PlistBuddy -c "Delete :NSServicesStatus:${KEY}:presentation_modes:FinderPreview" "$TMP_PBS" 2>/dev/null || true
-  /usr/libexec/PlistBuddy -c "Add :NSServicesStatus:${KEY}:presentation_modes:FinderPreview bool true" "$TMP_PBS"
-  /usr/libexec/PlistBuddy -c "Delete :NSServicesStatus:${KEY}:presentation_modes:ServicesMenu" "$TMP_PBS" 2>/dev/null || true
-  /usr/libexec/PlistBuddy -c "Add :NSServicesStatus:${KEY}:presentation_modes:ServicesMenu bool true" "$TMP_PBS"
-  /usr/libexec/PlistBuddy -c "Delete :NSServicesStatus:${KEY}:presentation_modes:TouchBar" "$TMP_PBS" 2>/dev/null || true
-  /usr/libexec/PlistBuddy -c "Add :NSServicesStatus:${KEY}:presentation_modes:TouchBar bool false" "$TMP_PBS"
-done
+/usr/bin/osascript -l JavaScript - "$TMP_PBS" << 'JXA'
+ObjC.import('Foundation');
+function run(argv) {
+  var path = argv[0];
+  var data = $.NSData.dataWithContentsOfFile(path);
+  var root = $.NSPropertyListSerialization.propertyListWithDataOptionsFormatError(
+    data, $.NSPropertyListMutableContainersAndLeaves, null, null
+  );
+  if (!root || !root.isKindOfClass($.NSMutableDictionary)) {
+    root = $.NSMutableDictionary.dictionary;
+  }
+  var status = root.objectForKey('NSServicesStatus');
+  if (!status || !status.isKindOfClass($.NSMutableDictionary)) {
+    status = $.NSMutableDictionary.dictionary;
+    root.setObjectForKey(status, 'NSServicesStatus');
+  }
+  var names = ['合成身份证 PDF', '转为扫描件 OCR PDF'];
+  for (var i = 0; i < names.length; i++) {
+    var key = '(null) - ' + names[i] + ' - runWorkflowAsService';
+    var entry = status.objectForKey(key);
+    if (!entry || !entry.isKindOfClass($.NSMutableDictionary)) {
+      entry = $.NSMutableDictionary.dictionary;
+      status.setObjectForKey(entry, key);
+    }
+    var modes = entry.objectForKey('presentation_modes');
+    if (!modes || !modes.isKindOfClass($.NSMutableDictionary)) {
+      modes = $.NSMutableDictionary.dictionary;
+      entry.setObjectForKey(modes, 'presentation_modes');
+    }
+    modes.setObjectForKey($(true), 'ContextMenu');
+    modes.setObjectForKey($(true), 'FinderPreview');
+    modes.setObjectForKey($(true), 'ServicesMenu');
+    modes.setObjectForKey($(false), 'TouchBar');
+  }
+  var outData = $.NSPropertyListSerialization.dataWithPropertyListFormatOptionsError(
+    root, $.NSPropertyListXMLFormat_v1_0, 0, null
+  );
+  outData.writeToFileAtomically(path, true);
+}
+JXA
 /usr/bin/defaults import pbs "$TMP_PBS"
 
 /System/Library/CoreServices/pbs -flush 2>/dev/null || true
