@@ -3,6 +3,7 @@ set -euo pipefail
 
 echo "==> 正在卸载 LexKit..."
 rm -f "$HOME/.local/bin/lexkit"
+rm -rf "$HOME/.local/share/lexkit"
 rm -rf "$HOME/Library/Services/合成身份证 PDF.workflow"
 rm -rf "$HOME/Library/Services/转为扫描件 OCR PDF.workflow"
 

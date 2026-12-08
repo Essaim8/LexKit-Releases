@@ -7,6 +7,7 @@ SHA_NAME="${ASSET_NAME}.sha256"
 DOWNLOAD_BASE="https://github.com/${REPO}/releases/latest/download"
 
 BIN_DIR="$HOME/.local/bin"
+SHARE_DIR="$HOME/.local/share/lexkit"
 SERVICES_DIR="$HOME/Library/Services"
 
 if [ "$(uname -s)" != "Darwin" ]; then
@@ -36,10 +37,17 @@ fi
 echo "==> 2. 正在安装 LexKit 命令与访达右键「快速操作」..."
 /usr/bin/tar -xzf "${TMP_DIR}/${ASSET_NAME}" -C "${TMP_DIR}"
 
-mkdir -p "$BIN_DIR" "$SERVICES_DIR"
+mkdir -p "$BIN_DIR" "$SHARE_DIR" "$SERVICES_DIR"
 cp -f "${TMP_DIR}/payload/bin/lexkit" "${BIN_DIR}/lexkit"
 chmod +x "${BIN_DIR}/lexkit"
 /usr/bin/xattr -dr com.apple.quarantine "${BIN_DIR}/lexkit" 2>/dev/null || true
+
+if [ -d "${TMP_DIR}/payload/share/UVDoc.mlmodelc" ]; then
+  rm -rf "${SHARE_DIR}/UVDoc.mlmodelc"
+  cp -R "${TMP_DIR}/payload/share/UVDoc.mlmodelc" "${SHARE_DIR}/UVDoc.mlmodelc"
+  [ -f "${TMP_DIR}/payload/share/LICENSE-UVDoc" ] && cp -f "${TMP_DIR}/payload/share/LICENSE-UVDoc" "${SHARE_DIR}/LICENSE-UVDoc"
+  /usr/bin/xattr -dr com.apple.quarantine "${SHARE_DIR}/UVDoc.mlmodelc" 2>/dev/null || true
+fi
 
 for WF in "合成身份证 PDF.workflow" "转为扫描件 OCR PDF.workflow"; do
   rm -rf "${SERVICES_DIR}/${WF}"
