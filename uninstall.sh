@@ -2,6 +2,11 @@
 set -euo pipefail
 
 echo "==> 正在卸载 LexKit..."
+WARMUP_PLIST="$HOME/Library/LaunchAgents/com.lexkit.warmup.plist"
+if [ -f "$WARMUP_PLIST" ]; then
+  /bin/launchctl bootout "gui/$(id -u)" "$WARMUP_PLIST" 2>/dev/null || true
+  rm -f "$WARMUP_PLIST"
+fi
 rm -f "$HOME/.local/bin/lexkit"
 rm -rf "$HOME/.local/share/lexkit"
 rm -rf "$HOME/Library/Services/合成身份证 PDF.workflow"

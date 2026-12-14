@@ -110,6 +110,42 @@ JXA
 /System/Library/CoreServices/pbs -flush 2>/dev/null || true
 /System/Library/CoreServices/pbs -update 2>/dev/null || true
 
+echo "==> 4. 配置登录静默预热（消除重启后首次冷启动，跑完即退 0 MB 常驻）..."
+LAUNCH_AGENTS_DIR="$HOME/Library/LaunchAgents"
+WARMUP_PLIST="${LAUNCH_AGENTS_DIR}/com.lexkit.warmup.plist"
+mkdir -p "$LAUNCH_AGENTS_DIR"
+cat << EOF > "$WARMUP_PLIST"
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.lexkit.warmup</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>${BIN_DIR}/lexkit</string>
+		<string>warmup</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<false/>
+	<key>ProcessType</key>
+	<string>Background</string>
+	<key>LowPriorityIO</key>
+	<true/>
+	<key>Nice</key>
+	<integer>10</integer>
+	<key>StandardOutPath</key>
+	<string>/dev/null</string>
+	<key>StandardErrorPath</key>
+	<string>/dev/null</string>
+</dict>
+</plist>
+EOF
+/bin/launchctl bootout "gui/$(id -u)" "$WARMUP_PLIST" 2>/dev/null || true
+/bin/launchctl bootstrap "gui/$(id -u)" "$WARMUP_PLIST" 2>/dev/null || true
+
 VERSION="$("${BIN_DIR}/lexkit" version 2>/dev/null || echo 'LexKit')"
 echo ""
 echo "✅ ${VERSION} 安装成功！（纯本地离线运行，零数据上传）"
