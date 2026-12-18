@@ -37,19 +37,15 @@ fi
 echo "==> 2. 正在安装 LexKit 命令与访达右键「快速操作」..."
 /usr/bin/tar -xzf "${TMP_DIR}/${ASSET_NAME}" -C "${TMP_DIR}"
 
-mkdir -p "$BIN_DIR" "$SHARE_DIR" "$SERVICES_DIR"
+mkdir -p "$BIN_DIR" "$SERVICES_DIR"
 cp -f "${TMP_DIR}/payload/bin/lexkit" "${BIN_DIR}/lexkit"
 chmod +x "${BIN_DIR}/lexkit"
 /usr/bin/xattr -dr com.apple.quarantine "${BIN_DIR}/lexkit" 2>/dev/null || true
 
-if [ -d "${TMP_DIR}/payload/share/UVDoc.mlmodelc" ]; then
-  rm -rf "${SHARE_DIR}/UVDoc.mlmodelc"
-  cp -R "${TMP_DIR}/payload/share/UVDoc.mlmodelc" "${SHARE_DIR}/UVDoc.mlmodelc"
-  [ -f "${TMP_DIR}/payload/share/LICENSE-UVDoc" ] && cp -f "${TMP_DIR}/payload/share/LICENSE-UVDoc" "${SHARE_DIR}/LICENSE-UVDoc"
-  /usr/bin/xattr -dr com.apple.quarantine "${SHARE_DIR}/UVDoc.mlmodelc" 2>/dev/null || true
-fi
+# 清理旧版本遗留的扫描件 OCR 模型与快速操作
+rm -rf "$SHARE_DIR" "${SERVICES_DIR}/转为扫描件 OCR PDF.workflow"
 
-for WF in "合成身份证 PDF.workflow" "转为扫描件 OCR PDF.workflow"; do
+for WF in "合成身份证 PDF.workflow"; do
   rm -rf "${SERVICES_DIR}/${WF}"
   cp -R "${TMP_DIR}/payload/workflows/${WF}" "${SERVICES_DIR}/${WF}"
   /usr/bin/xattr -dr com.apple.quarantine "${SERVICES_DIR}/${WF}" 2>/dev/null || true
@@ -81,7 +77,8 @@ function run(argv) {
     status = $.NSMutableDictionary.dictionary;
     root.setObjectForKey(status, 'NSServicesStatus');
   }
-  var names = ['合成身份证 PDF', '转为扫描件 OCR PDF'];
+  status.removeObjectForKey('(null) - 转为扫描件 OCR PDF - runWorkflowAsService');
+  var names = ['合成身份证 PDF'];
   for (var i = 0; i < names.length; i++) {
     var key = '(null) - ' + names[i] + ' - runWorkflowAsService';
     var entry = status.objectForKey(key);
@@ -151,7 +148,6 @@ echo ""
 echo "✅ ${VERSION} 安装成功！（纯本地离线运行，零数据上传）"
 echo ""
 echo "使用方法（在访达中操作）："
-echo "  1. 选中 2 张身份证照片 → 右键「快速操作」→「合成身份证 PDF」"
-echo "  2. 选中 1 张或多张图片（或整个图片文件夹）→ 右键「快速操作」→「转为扫描件 OCR PDF」"
+echo "  选中 2 张身份证照片 → 右键「快速操作」→「合成身份证 PDF」"
 echo ""
 echo "提示：如刚装完右键菜单尚未刷新，按住 Option + 右键点程序坞「访达」选「重新开启」即可立即生效。"
